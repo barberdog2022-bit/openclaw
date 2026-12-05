@@ -11,7 +11,16 @@ it.each([
   let socket: net.Socket | undefined;
   try {
     server.listen(0, host);
-    await once(server, "listening");
+    try {
+      await once(server, "listening");
+    } catch (err: unknown) {
+      const code =
+        typeof err === "object" && err !== null ? (err as { code?: unknown }).code : undefined;
+      if (family === 6 && (code === "EAFNOSUPPORT" || code === "EADDRNOTAVAIL")) {
+        return; // IPv6 not available in this environment
+      }
+      throw err;
+    }
     const address = server.address();
     if (!address || typeof address === "string") {
       throw new Error("Expected a TCP listener");
